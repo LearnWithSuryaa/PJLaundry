@@ -4,7 +4,7 @@
     @include('public.partials.favicon')
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="theme-color" content="#fff9d4">
+    <meta name="theme-color" content="#e6f4fe">
     <meta name="description" content="Login ke akun PJ Laundry Anda.">
     <meta name="robots" content="noindex, follow">
     <title>Masuk | PJ Laundry</title>
