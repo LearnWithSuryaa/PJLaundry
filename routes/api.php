@@ -18,6 +18,8 @@ Route::prefix('v1')->group(function () {
         Route::post('auth/logout', [AuthController::class, 'logout'])->name('api.auth.logout');
         Route::post('auth/refresh', [AuthController::class, 'refresh'])->name('api.auth.refresh');
         Route::get('auth/me', [AuthController::class, 'me'])->name('api.auth.me');
+        Route::patch('auth/profile', [AuthController::class, 'updateProfile'])->name('api.auth.profile.update');
+        Route::patch('auth/password', [AuthController::class, 'updatePassword'])->name('api.auth.password.update');
 
         Route::apiResource('orders', OrderController::class)->only(['index', 'store', 'show', 'update']);
         Route::patch('orders/{order}/delivery', [OrderController::class, 'delivery'])->name('api.orders.delivery');

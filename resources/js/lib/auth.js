@@ -17,6 +17,14 @@ export function saveAuth(token, user) {
 }
 
 /**
+ * Perbarui data user tersimpan tanpa mengubah token.
+ * @param {object} user
+ */
+export function saveUser(user) {
+    localStorage.setItem(USER_KEY, JSON.stringify(user));
+}
+
+/**
  * Hapus token dan data user dari localStorage (logout).
  */
 export function clearAuth() {
