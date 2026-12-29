@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import LoginPage from '../pages/LoginPage.jsx';
 import OrderPage from '../pages/OrderPage.jsx';
-import { authHeaders, clearAuth, getUser, isAuthenticated } from '../lib/auth.js';
+import { authHeaders, clearAuth, getUser, isAuthenticated, saveUser } from '../lib/auth.js';
 import '../../css/app.css';
 
 function OrderApp() {
@@ -23,11 +23,17 @@ function OrderApp() {
         fetch('/api/v1/auth/me', {
             headers: { Accept: 'application/json', ...authHeaders() },
         })
-            .then((response) => {
+            .then(async (response) => {
                 if (response.status === 401 && !cancelled) {
                     clearAuth();
                     setUser(null);
                     setAuthNotice('Sesi login tidak valid atau telah berakhir. Silakan masuk kembali.');
+                    return;
+                }
+                if (response.ok && !cancelled) {
+                    const freshUser = await response.json();
+                    saveUser(freshUser);
+                    setUser(freshUser);
                 }
             })
             .catch(() => {
@@ -49,6 +55,11 @@ function OrderApp() {
         setUser(null);
     }
 
+    function handleUserUpdated(updatedUser) {
+        saveUser(updatedUser);
+        setUser(updatedUser);
+    }
+
     if (!user) {
         return (
             <LoginPage
@@ -59,7 +70,14 @@ function OrderApp() {
         );
     }
 
-    return <OrderPage profile={profile} user={user} onLogout={handleLogout} />;
+    return (
+        <OrderPage
+            profile={profile}
+            user={user}
+            onLogout={handleLogout}
+            onUserUpdated={handleUserUpdated}
+        />
+    );
 }
 
 const rootElement = document.getElementById('pj-laundry-order-root');
