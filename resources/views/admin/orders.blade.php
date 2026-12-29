@@ -100,8 +100,8 @@
                             <span class="order-row__meta">{{ $order->created_at->format('d M Y, H:i') }}</span>
                         </div>
                         <div class="order-row__cell">
-                            <strong class="order-row__customer">{{ $order->user->name }}</strong>
-                            <span class="order-row__meta">{{ $order->user->email }}</span>
+                            <strong class="order-row__customer">{{ $order->user?->name ?? $order->walk_in_name }}</strong>
+                            <span class="order-row__meta">{{ $order->user?->email ?? 'Pelanggan outlet' }}</span>
                         </div>
                         <div class="order-row__cell">
                             <span>{{ $order->outlet }}</span>
@@ -127,7 +127,7 @@
                         <dl class="order-row__details">
                             <div>
                                 <dt>Kontak</dt>
-                                <dd>{{ $order->user->email }}@if ($order->user->phone) · {{ $order->user->phone }}@endif</dd>
+                                <dd>{{ $order->user?->email ?? 'Pelanggan outlet' }}@if ($order->user?->phone ?? $order->walk_in_phone) · {{ $order->user?->phone ?? $order->walk_in_phone }}@endif</dd>
                             </div>
                             <div>
                                 <dt>Antar-jemput</dt>

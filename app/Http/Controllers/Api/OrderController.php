@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\Service;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -20,6 +21,7 @@ class OrderController extends Controller
         $user = JWTAuth::parseToken()->authenticate();
 
         $orders = $user->orders()
+            ->with('payment')
             ->latest()
             ->get()
             ->map(fn (Order $order): array => $this->formatOrder($order));
@@ -41,42 +43,14 @@ class OrderController extends Controller
             'items.*.quantity' => ['required', 'numeric', 'min:0.1'],
             'pickup_requested' => ['boolean'],
             'notes' => ['nullable', 'string', 'max:1000'],
+            'pickup_address' => ['required_if:pickup_requested,1', 'nullable', 'string', 'min:8', 'max:1000'],
+            'pickup_scheduled_at' => ['nullable', 'date_format:Y-m-d\\TH:i'],
+            ...$this->deliveryRules(),
         ]);
 
-        $serviceKeys = collect($data['items'])->pluck('service_key')->unique()->values()->all();
-
-        $services = Service::query()
-            ->whereIn('service_key', $serviceKeys)
-            ->where('is_active', true)
-            ->get()
-            ->keyBy('service_key');
-
-        $orderItems = [];
-        $totalPrice = 0;
-
-        foreach ($data['items'] as $item) {
-            $service = $services->get($item['service_key']);
-
-            if (! $service) {
-                return response()->json([
-                    'message' => "Layanan '{$item['service_key']}' tidak aktif atau tidak ditemukan.",
-                ], 422);
-            }
-
-            $quantity = (float) $item['quantity'];
-            $subtotal = (int) round($service->price * $quantity);
-            $totalPrice += $subtotal;
-
-            $orderItems[] = [
-                'service_key' => $service->service_key,
-                'name' => $service->name,
-                'category' => $service->category,
-                'unit' => $service->unit,
-                'quantity' => $quantity,
-                'price_per_unit' => $service->price,
-                'subtotal' => $subtotal,
-            ];
-        }
+        $quote = Order::priceItems($data['items']);
+        $orderItems = $quote['items'];
+        $totalPrice = $quote['subtotal'];
 
         if (($data['pickup_requested'] ?? false)) {
             $pickupService = Service::query()
@@ -89,21 +63,55 @@ class OrderController extends Controller
             }
         }
 
+        $deliveryMethod = $data['delivery_method'] ?? 'outlet';
+        $deliveryFee = $deliveryMethod === 'courier' ? (int) config('pj_laundry.courier_delivery_fee', 0) : 0;
+        $totalPrice += $deliveryFee;
+
         $order = Order::create([
             'user_id' => $user->id,
             'order_number' => Order::generateOrderNumber(),
             'outlet' => $data['outlet'] ?? null,
             'items' => $orderItems,
             'pickup_requested' => $data['pickup_requested'] ?? false,
+            'pickup_status' => ($data['pickup_requested'] ?? false) ? 'pending' : 'not_required',
             'total_price' => $totalPrice,
             'status' => 'pending',
             'notes' => $data['notes'] ?? null,
+            'pickup_address' => ($data['pickup_requested'] ?? false) ? ($data['pickup_address'] ?? null) : null,
+            'pickup_scheduled_at' => ($data['pickup_requested'] ?? false) && ! empty($data['pickup_scheduled_at'])
+                ? CarbonImmutable::parse($data['pickup_scheduled_at'], config('pj_laundry.timezone'))->utc() : null,
+            'delivery_method' => $deliveryMethod,
+            'delivery_address' => $deliveryMethod === 'courier' ? $data['delivery_address'] : null,
+            'delivery_fee' => $deliveryFee,
+            'delivery_status' => $deliveryMethod === 'courier' ? 'pending' : 'not_required',
+            'payment_preference' => $data['payment_preference'] ?? 'cash',
         ]);
+        $order->recordEvent('created', ['source' => 'online'], $user->id);
 
         return response()->json([
             'message' => 'Pesanan berhasil dibuat.',
             'order' => $this->formatOrder($order),
         ], 201);
+    }
+
+    public function delivery(Request $request, Order $order): JsonResponse
+    {
+        $user = $request->user();
+        $customerOrder = $user->orders()->findOrFail($order->id);
+        $data = $request->validate($this->deliveryRules(required: true));
+        $customerOrder->saveDeliveryPreference($data);
+
+        return response()->json(['message' => 'Pilihan pengantaran diperbarui.', 'order' => $this->formatOrder($customerOrder)]);
+    }
+
+    /** @return array<string, array<int, string>> */
+    private function deliveryRules(bool $required = false): array
+    {
+        return [
+            'delivery_method' => [$required ? 'required' : 'sometimes', 'string', 'in:outlet,courier'],
+            'delivery_address' => ['required_if:delivery_method,courier', 'nullable', 'string', 'min:8', 'max:1000'],
+            'payment_preference' => [$required ? 'required' : 'sometimes', 'string', 'in:cash,transfer,qris'],
+        ];
     }
 
     /**
@@ -133,10 +141,12 @@ class OrderController extends Controller
 
         $data = $request->validate([
             'status' => ['sometimes', 'required', 'string', 'in:pending,confirmed,processing,ready,delivered,cancelled'],
+            'reason' => ['required_if:status,cancelled', 'nullable', 'string', 'max:1000'],
+            'transport_stopped' => ['sometimes', 'boolean'],
         ]);
 
         if (isset($data['status'])) {
-            $order->changeStatus($data['status']);
+            $order->changeStatus($data['status'], $user->id, $data['reason'] ?? null, (bool) ($data['transport_stopped'] ?? false));
         }
 
         return response()->json([
@@ -186,6 +196,20 @@ class OrderController extends Controller
             'outlet' => $order->outlet,
             'items' => $order->items,
             'pickup_requested' => $order->pickup_requested,
+            'pickup_status' => $order->pickup_status,
+            'cancellation_reason' => $order->cancellation_reason,
+            'refunded' => $order->payment?->refunded_at !== null,
+            'pickup_address' => $order->pickup_address,
+            'pickup_scheduled_at' => $order->pickup_scheduled_at?->toIso8601String(),
+            'delivery_method' => $order->delivery_method,
+            'delivery_address' => $order->delivery_address,
+            'delivery_fee' => $order->delivery_fee,
+            'delivery_scheduled_at' => $order->delivery_scheduled_at?->toIso8601String(),
+            'delivery_status' => $order->delivery_status,
+            'payment_preference' => $order->payment_preference,
+            'can_change_delivery' => $order->canChangeDelivery(),
+            'paid' => $order->payment !== null,
+            'total_confirmed' => $order->total_confirmed_at !== null,
             'total_price' => $order->total_price,
             'status' => $order->status,
             'notes' => $order->notes,

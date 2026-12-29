@@ -21,6 +21,68 @@ const STATUS_CLASS = {
 };
 
 const ORDER_STEPS = ['pending', 'confirmed', 'processing', 'ready', 'delivered'];
+const PAYMENT_PREFERENCES = { cash: 'Tunai', transfer: 'Transfer', qris: 'QRIS' };
+const DELIVERY_LABELS = { not_required: 'Ambil di outlet', pending: 'Menunggu jadwal', scheduled: 'Terjadwal', in_transit: 'Dalam pengantaran', delivered: 'Diterima' };
+const PICKUP_LABELS = { pending: 'Menunggu jadwal jemput', scheduled: 'Penjemputan terjadwal', collected: 'Sudah dijemput', received: 'Diterima outlet', cancelled: 'Dibatalkan' };
+
+function DeliveryFields({ method, setMethod, address, setAddress, preference, setPreference, fee }) {
+    const fieldClass = 'mt-1 min-h-11 w-full border border-ink/25 bg-white px-3 py-2 text-sm text-ink';
+    return <div className="mt-5 space-y-3">
+        <label className="block text-xs font-semibold text-ink">Cara menerima cucian setelah selesai
+            <select className={fieldClass} value={method} onChange={(event) => setMethod(event.target.value)}>
+                <option value="outlet">Ambil sendiri di outlet</option>
+                <option value="courier">Diantar kurir ke alamat</option>
+            </select>
+        </label>
+        {method === 'courier' && <label className="block text-xs font-semibold text-ink">Alamat pengantaran
+            <textarea className={fieldClass} rows={3} minLength={8} maxLength={1000} required value={address} onChange={(event) => setAddress(event.target.value)} placeholder="Jalan, nomor rumah, desa, dan patokan" />
+            <span className="mt-1 block font-normal">Biaya antar {formatPrice(fee)}. Tunai dibayarkan kepada kurir saat laundry diterima.</span>
+        </label>}
+        <label className="block text-xs font-semibold text-ink">Pilihan pembayaran
+            <select className={fieldClass} value={preference} onChange={(event) => setPreference(event.target.value)}>
+                {Object.entries(PAYMENT_PREFERENCES).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+            </select>
+            <span className="mt-1 block font-normal">Pembayaran dicatat setelah diterima oleh PJ Laundry.</span>
+        </label>
+    </div>;
+}
+
+function OrderDeliveryEditor({ order, fee, onUpdated }) {
+    const [editing, setEditing] = useState(false);
+    const [method, setMethod] = useState(order.delivery_method ?? 'outlet');
+    const [address, setAddress] = useState(order.delivery_address ?? order.pickup_address ?? '');
+    const [preference, setPreference] = useState(order.payment_preference ?? 'cash');
+    const [error, setError] = useState('');
+    const [busy, setBusy] = useState(false);
+
+    async function save(event) {
+        event.preventDefault();
+        setBusy(true);
+        setError('');
+        try {
+            const response = await fetch(`/api/v1/orders/${order.id}/delivery`, {
+                method: 'PATCH', headers: { 'Content-Type': 'application/json', Accept: 'application/json', ...authHeaders() },
+                body: JSON.stringify({ delivery_method: method, delivery_address: method === 'courier' ? address : null, payment_preference: preference }),
+            });
+            const data = await response.json();
+            if (!response.ok) throw new Error(Object.values(data.errors ?? {}).flat()[0] ?? data.message ?? 'Gagal memperbarui pengantaran.');
+            onUpdated(data.order);
+            setEditing(false);
+        } catch (failure) {
+            setError(failure.message || 'Gagal memperbarui pengantaran.');
+        } finally {
+            setBusy(false);
+        }
+    }
+
+    if (!order.can_change_delivery) return null;
+    return editing ? <form className="mt-4 border-t border-ink/15" onSubmit={save}>
+        <DeliveryFields {...{ method, setMethod, address, setAddress, preference, setPreference, fee }} />
+        {error && <p role="alert" className="mt-2 text-sm text-red-700">{error}</p>}
+        <div className="mt-3 flex gap-3"><button disabled={busy} className="border bg-ink px-3 py-2 text-sm text-white">Simpan pilihan</button>
+            <button type="button" onClick={() => setEditing(false)} className="px-3 py-2 text-sm">Batal</button></div>
+    </form> : <button type="button" className="mt-3 text-sm font-semibold underline" onClick={() => setEditing(true)}>Ubah pilihan pengantaran</button>;
+}
 
 function OrderTimeline({ status }) {
     if (status === 'cancelled') return <p className="mt-3 text-sm font-semibold text-red-700">Pesanan dibatalkan.</p>;
@@ -59,6 +121,11 @@ function OrderPage({ profile, user, onLogout }) {
     const [pickupRequested, setPickupRequested] = useState(false);
     const [outlet, setOutlet] = useState('');
     const [notes, setNotes] = useState('');
+    const [pickupAddress, setPickupAddress] = useState('');
+    const [pickupScheduledAt, setPickupScheduledAt] = useState('');
+    const [deliveryMethod, setDeliveryMethod] = useState('outlet');
+    const [deliveryAddress, setDeliveryAddress] = useState('');
+    const [paymentPreference, setPaymentPreference] = useState('cash');
     const [submitState, setSubmitState] = useState('idle'); // 'idle' | 'loading' | 'success' | 'error'
     const [submitError, setSubmitError] = useState('');
     const [lastOrder, setLastOrder] = useState(null);
@@ -127,6 +194,7 @@ function OrderPage({ profile, user, onLogout }) {
         if (pickupRequested && pickupService) {
             total += pickupService.price;
         }
+        if (deliveryMethod === 'courier') total += profile.courier_delivery_fee ?? 0;
         return total;
     }
 
@@ -144,6 +212,11 @@ function OrderPage({ profile, user, onLogout }) {
                 quantity: Number(item.quantity),
             })),
             pickup_requested: pickupRequested,
+            pickup_address: pickupRequested ? pickupAddress : null,
+            pickup_scheduled_at: pickupRequested ? pickupScheduledAt || null : null,
+            delivery_method: deliveryMethod,
+            delivery_address: deliveryMethod === 'courier' ? deliveryAddress : null,
+            payment_preference: paymentPreference,
             notes: notes || undefined,
         };
 
@@ -178,6 +251,11 @@ function OrderPage({ profile, user, onLogout }) {
             setPickupRequested(false);
             setOutlet('');
             setNotes('');
+            setPickupAddress('');
+            setPickupScheduledAt('');
+            setDeliveryMethod('outlet');
+            setDeliveryAddress('');
+            setPaymentPreference('cash');
         } catch {
             setSubmitError('Gagal terhubung ke server.');
             setSubmitState('error');
@@ -413,38 +491,6 @@ function OrderPage({ profile, user, onLogout }) {
                                             </div>
                                         ))}
 
-                                        {/* Jemput */}
-                                        {pickupService && (
-                                            <div
-                                                className={`border p-4 transition ${pickupRequested ? 'border-ink bg-sky' : 'border-ink/20 bg-paper hover:border-ink/40'}`}
-                                            >
-                                                <label className="flex cursor-pointer items-center gap-3">
-                                                    <input
-                                                        type="checkbox"
-                                                        className="h-4 w-4 accent-ink"
-                                                        checked={pickupRequested}
-                                                        onChange={(e) =>
-                                                            setPickupRequested(e.target.checked)
-                                                        }
-                                                    />
-                                                    <div className="min-w-0 flex-1">
-                                                        <div className="flex flex-wrap items-baseline justify-between gap-2">
-                                                            <span className="text-sm font-semibold text-ink">
-                                                                {pickupService.name}
-                                                            </span>
-                                                            <span className="text-sm font-bold text-[#276c98]">
-                                                                +{formatPrice(pickupService.price)}
-                                                            </span>
-                                                        </div>
-                                                        {pickupService.details && (
-                                                            <p className="mt-0.5 text-xs text-ink/55">
-                                                                {pickupService.details}
-                                                            </p>
-                                                        )}
-                                                    </div>
-                                                </label>
-                                            </div>
-                                        )}
                                     </div>
 
                                     {/* Kolom kanan: ringkasan & detail tambahan */}
@@ -493,6 +539,9 @@ function OrderPage({ profile, user, onLogout }) {
                                                             </span>
                                                         </li>
                                                     )}
+                                                    {deliveryMethod === 'courier' && <li className="flex justify-between gap-2">
+                                                        <span>Biaya antar</span><strong>{formatPrice(profile.courier_delivery_fee ?? 0)}</strong>
+                                                    </li>}
                                                 </ul>
                                             )}
 
@@ -539,7 +588,46 @@ function OrderPage({ profile, user, onLogout }) {
                                                 </div>
                                             )}
 
-                                            {/* Catatan */}
+                                            <div className="mt-5">
+                                                <label htmlFor="order-intake-method" className="mb-1 block text-xs font-semibold text-ink">
+                                                    Cara cucian masuk ke outlet
+                                                </label>
+                                                <select id="order-intake-method" className="min-h-11 w-full border border-ink/25 bg-white px-3 py-2 text-sm text-ink"
+                                                    value={pickupRequested ? 'courier' : 'outlet'}
+                                                    onChange={(event) => {
+                                                        const courierPickup = event.target.value === 'courier';
+                                                        setPickupRequested(courierPickup);
+                                                        if (!courierPickup) {
+                                                            setPickupAddress('');
+                                                            setPickupScheduledAt('');
+                                                        }
+                                                    }}>
+                                                    <option value="outlet">Saya antar cucian ke outlet</option>
+                                                    <option value="courier" disabled={!pickupService}>Jemput oleh kurir</option>
+                                                </select>
+                                                <p className="mt-1 text-xs text-ink/60">
+                                                    {pickupRequested && pickupService
+                                                        ? `Biaya penjemputan ${formatPrice(pickupService.price)}.`
+                                                        : 'Pilih outlet tujuan di atas untuk mengantar cucian sendiri.'}
+                                                </p>
+                                            </div>
+                                            {pickupRequested && <div className="mt-4 space-y-3">
+                                                <label className="block text-xs font-semibold text-ink">Alamat penjemputan kurir
+                                                    <textarea required minLength={8} maxLength={1000} rows={3} value={pickupAddress}
+                                                        onChange={(event) => setPickupAddress(event.target.value)}
+                                                        className="mt-1 w-full border border-ink/25 bg-white px-3 py-2 text-sm" />
+                                                </label>
+                                                <label className="block text-xs font-semibold text-ink">Jadwal penjemputan (WIB, opsional)
+                                                    <input type="datetime-local" value={pickupScheduledAt} onChange={(event) => setPickupScheduledAt(event.target.value)}
+                                                        className="mt-1 min-h-11 w-full border border-ink/25 bg-white px-3 py-2 text-sm" />
+                                                </label>
+                                            </div>}
+                                            <div className="mt-5 border-t border-ink/15 pt-4"><p className="mb-2 text-xs font-semibold text-ink">Setelah proses laundry selesai</p><DeliveryFields method={deliveryMethod} setMethod={setDeliveryMethod} address={deliveryAddress}
+                                                setAddress={setDeliveryAddress} preference={paymentPreference} setPreference={setPaymentPreference}
+                                                fee={profile.courier_delivery_fee ?? 0} /></div>
+                                            {deliveryMethod === 'courier' && <p className="mt-2 text-xs text-ink/70">
+                                                Biaya antar dalam total pesanan {formatPrice(profile.courier_delivery_fee ?? 0)}.
+                                            </p>}
                                             <div className="mt-4">
                                                 <label
                                                     htmlFor="order-notes"
@@ -664,6 +752,20 @@ function OrderPage({ profile, user, onLogout }) {
                                         </span>
                                     </div>
                                     <OrderTimeline status={order.status} />
+                                    <div className="mt-3 space-y-1 text-xs text-ink/70">
+                                        {order.pickup_address && <p>Alamat jemput · {order.pickup_address}</p>}
+                                        <p>Cucian masuk ke outlet · {order.pickup_requested
+                                            ? PICKUP_LABELS[order.pickup_status] ?? 'Dijemput kurir'
+                                            : 'Diantar sendiri'}</p>
+                                        {order.cancellation_reason && <p>Alasan pembatalan · {order.cancellation_reason}</p>}
+                                        <p>Pengantaran · {DELIVERY_LABELS[order.delivery_status] ?? 'Ambil di outlet'}</p>
+                                        {order.delivery_address && <p>Alamat antar · {order.delivery_address}</p>}
+                                        {order.delivery_scheduled_at && <p>Jadwal antar · {new Intl.DateTimeFormat('id-ID', { timeZone: 'Asia/Jakarta', dateStyle: 'medium', timeStyle: 'short' }).format(new Date(order.delivery_scheduled_at))} WIB</p>}
+                                        <p>Pembayaran · {order.refunded ? 'Dana dikembalikan' : order.paid ? 'Lunas' : `Belum dibayar · ${PAYMENT_PREFERENCES[order.payment_preference] ?? 'Tunai'}`}</p>
+                                        <p>Total · {order.total_confirmed ? 'Sudah dikonfirmasi' : 'Menunggu konfirmasi kasir'}</p>
+                                    </div>
+                                    <OrderDeliveryEditor order={order} fee={profile.courier_delivery_fee ?? 0}
+                                        onUpdated={(updated) => setOrders((current) => current.map((item) => item.id === updated.id ? updated : item))} />
                                 </div>
                             ))}
                         </div>

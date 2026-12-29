@@ -20,5 +20,6 @@ Route::prefix('v1')->group(function () {
         Route::get('auth/me', [AuthController::class, 'me'])->name('api.auth.me');
 
         Route::apiResource('orders', OrderController::class)->only(['index', 'store', 'show', 'update']);
+        Route::patch('orders/{order}/delivery', [OrderController::class, 'delivery'])->name('api.orders.delivery');
     });
 });

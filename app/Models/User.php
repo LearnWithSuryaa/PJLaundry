@@ -17,6 +17,8 @@ class User extends Authenticatable implements JWTSubject
         'phone',
         'password',
         'role',
+        'outlet',
+        'is_active',
     ];
 
     protected $hidden = [
@@ -27,6 +29,7 @@ class User extends Authenticatable implements JWTSubject
     {
         return [
             'password' => 'hashed',
+            'is_active' => 'boolean',
         ];
     }
 

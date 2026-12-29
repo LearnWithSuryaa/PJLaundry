@@ -16,6 +16,7 @@ class PaymentController extends Controller
 {
     public function store(Request $request, Order $order): JsonResponse
     {
+        $this->ensureOrderOutlet($request, $order);
         $data = $request->validate([
             'method' => ['required', 'string', Rule::in(Payment::METHODS)],
             'amount_received' => ['required_if:method,cash', 'nullable', 'integer', 'min:0'],
@@ -32,6 +33,15 @@ class PaymentController extends Controller
                 throw ValidationException::withMessages(['order' => 'Pesanan ini sudah dibayar.']);
             }
 
+            if ($lockedOrder->total_confirmed_at === null) {
+                throw ValidationException::withMessages(['order' => 'Konfirmasi total akhir sebelum mencatat pembayaran.']);
+            }
+
+            if ($data['method'] === 'cash' && $lockedOrder->delivery_method === 'courier'
+                && $lockedOrder->delivery_status !== 'in_transit') {
+                throw ValidationException::withMessages(['order' => 'Catat tunai kurir setelah pengantaran dimulai dan uang diterima.']);
+            }
+
             $amount = $lockedOrder->total_price;
             $received = isset($data['amount_received']) ? (int) $data['amount_received'] : $amount;
 
@@ -43,7 +53,7 @@ class PaymentController extends Controller
                 throw ValidationException::withMessages(['amount_received' => 'Nominal pembayaran non tunai harus sama dengan total.']);
             }
 
-            return $lockedOrder->payment()->create([
+            $payment = $lockedOrder->payment()->create([
                 'recorded_by' => $request->user()?->getKey(),
                 'method' => $data['method'],
                 'amount' => $amount,
@@ -51,6 +61,9 @@ class PaymentController extends Controller
                 'change_amount' => $received - $amount,
                 'paid_at' => now(),
             ]);
+            $lockedOrder->recordEvent('payment_recorded', ['method' => $data['method'], 'amount' => $amount], $request->user()?->id);
+
+            return $payment;
         });
 
         return response()->json([
@@ -59,8 +72,36 @@ class PaymentController extends Controller
         ], 201);
     }
 
+    public function refund(Request $request, Order $order): JsonResponse
+    {
+        $this->ensureOrderOutlet($request, $order);
+        $data = $request->validate([
+            'reason' => ['required', 'string', 'max:1000'],
+            'confirmed' => ['required', 'accepted'],
+            'transport_stopped' => ['sometimes', 'boolean'],
+        ]);
+
+        DB::transaction(function () use ($request, $order, $data): void {
+            $lockedOrder = Order::query()->lockForUpdate()->findOrFail($order->id);
+            $payment = $lockedOrder->payment()->first();
+            if (! $payment || $payment->refunded_at || in_array($lockedOrder->status, ['delivered', 'cancelled'], true)
+                || ($lockedOrder->hasActiveTransport() && ! ($data['transport_stopped'] ?? false))) {
+                throw ValidationException::withMessages(['reason' => 'Pengembalian dana belum dapat dicatat untuk pesanan ini.']);
+            }
+
+            $payment->update([
+                'refunded_at' => now(), 'refund_reason' => $data['reason'], 'refunded_by' => $request->user()->id,
+            ]);
+            $lockedOrder->update($lockedOrder->cancellationUpdates($data['reason']));
+            $lockedOrder->recordEvent('refunded', ['amount' => $payment->amount, 'reason' => $data['reason']], $request->user()->id);
+        });
+
+        return response()->json(['message' => 'Pengembalian dana penuh dicatat dan pesanan dibatalkan.']);
+    }
+
     public function receipt(Request $request, Order $order): JsonResponse|Response
     {
+        $this->ensureOrderOutlet($request, $order);
         $data = $request->validate(['format' => ['nullable', Rule::in(['json', 'text'])]]);
         $payment = $order->payment()->firstOrFail();
         $receipt = $this->receiptData($order, $payment);
@@ -101,6 +142,9 @@ class PaymentController extends Controller
             'date' => ['nullable', 'date_format:Y-m-d'],
             'outlet' => ['nullable', 'string', 'max:255'],
         ]);
+        if ($request->user()->role === 'cashier') {
+            $data['outlet'] = $request->user()->outlet;
+        }
 
         $timezone = config('pj_laundry.timezone', 'Asia/Jakarta');
         $date = $data['date'] ?? now($timezone)->toDateString();
@@ -120,13 +164,20 @@ class PaymentController extends Controller
         $methods = [];
         $count = 0;
         $total = 0;
+        $refunds = Payment::query()
+            ->where('refunded_at', '>=', $start)->where('refunded_at', '<', $end)
+            ->when(! empty($data['outlet']), fn ($query) => $query->whereHas('order', fn ($order) => $order->where('outlet', $data['outlet'])))
+            ->selectRaw('method, SUM(amount) as total')->groupBy('method')->get()->keyBy('method');
+        $refundTotal = 0;
 
         foreach (Payment::METHODS as $method) {
             $methodCount = (int) ($rows->get($method)?->transaction_count ?? 0);
             $methodTotal = (int) ($rows->get($method)?->total ?? 0);
-            $methods[$method] = ['transaction_count' => $methodCount, 'total' => $methodTotal];
+            $methodRefund = (int) ($refunds->get($method)?->total ?? 0);
+            $methods[$method] = ['transaction_count' => $methodCount, 'total' => $methodTotal - $methodRefund, 'refund_total' => $methodRefund];
             $count += $methodCount;
-            $total += $methodTotal;
+            $total += $methodTotal - $methodRefund;
+            $refundTotal += $methodRefund;
         }
 
         return response()->json([
@@ -135,6 +186,7 @@ class PaymentController extends Controller
             'outlet' => $data['outlet'] ?? null,
             'transaction_count' => $count,
             'total' => $total,
+            'refund_total' => $refundTotal,
             'methods' => $methods,
         ]);
     }
@@ -146,9 +198,12 @@ class PaymentController extends Controller
             'receipt_number' => 'PJL-PAY-'.$payment->id,
             'business_name' => config('pj_laundry.name'),
             'order_number' => $order->order_number,
+            'customer_name' => $order->user?->name ?? $order->walk_in_name,
             'outlet' => $order->outlet,
             'items' => $order->items,
             'pickup_requested' => $order->pickup_requested,
+            'delivery_fee' => $order->delivery_fee,
+            'delivery_method' => $order->delivery_method,
             'additional_amount' => max(0, $payment->amount - array_sum(array_column($order->items, 'subtotal'))),
             'method' => $payment->method,
             'amount' => $payment->amount,
@@ -161,5 +216,11 @@ class PaymentController extends Controller
     private function rupiah(int $amount): string
     {
         return 'Rp '.number_format($amount, 0, ',', '.');
+    }
+
+    private function ensureOrderOutlet(Request $request, Order $order): void
+    {
+        abort_if($request->user()?->role === 'cashier'
+            && ($request->user()->outlet === null || $order->outlet !== $request->user()->outlet), 403);
     }
 }

@@ -9,6 +9,7 @@ $operatingHours = [
 
 return [
     'timezone' => 'Asia/Jakarta',
+    'courier_delivery_fee' => max(0, (int) env('COURIER_DELIVERY_FEE', 0)),
     'name' => 'PJ Laundry',
     'tagline' => 'Serahkan cucian, lanjutkan harimu.',
     'logo_url' => '/pj-laundry-logo.webp',
