@@ -16,11 +16,9 @@ Platform web pemesanan laundry online dan manajemen operasional outlet terintegr
 
 ---
 
-## 🧺 Produk (Nama Aplikasi)
+## 🫧 Produk: Putra Jaya Laundry (PJ Laundry)
 
-**Putra Jaya Laundry (PJ Laundry Web)**
-
-Aplikasi web responsif yang menghubungkan pelanggan dengan layanan laundry **Reguler (1-2 hari)** dan **Express (3-5 jam)**, sekaligus menyediakan *workspace* operasional harian bagi kasir dan admin outlet dalam satu sistem terpadu.
+Aplikasi web pemesanan laundry online dan manajemen operasional outlet yang menghubungkan pelanggan dengan layanan **Reguler (1-2 hari)** dan **Express (3-5 jam)**, sekaligus menyediakan *workspace* harian bagi kasir dan admin outlet dalam satu sistem terpadu.
 
 ---
 
