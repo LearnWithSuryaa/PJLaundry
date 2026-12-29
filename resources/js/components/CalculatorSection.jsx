@@ -1,47 +1,72 @@
 import { useId } from 'react';
-import { BedDouble, Footprints, Layers, Shirt, WashingMachine, Zap, Star } from 'lucide-react';
+import {
+    BedDouble,
+    Check,
+    Droplets,
+    Footprints,
+    Layers,
+    MessageCircle,
+    Minus,
+    Plus,
+    Shirt,
+    Timer,
+    Trash2,
+    Truck,
+    WashingMachine,
+} from 'lucide-react';
 import { formatPrice } from '../lib/money.js';
 import FullScreenSection from './FullScreenSection.jsx';
+import RollingPrice from './RollingPrice.jsx';
+import SoapBubbles from './SoapBubbles.jsx';
 
-/* Ikon per layanan — dipilih berdasarkan relevansi konten, bukan dekorasi (R-04) */
 const SERVICE_ICONS = {
-    regular:         WashingMachine,
-    express:         Zap,
-    premium:         Star,
-    shirt:           Shirt,
-    dress:           Shirt,
-    blazer:          Shirt,
-    bedding:         BedDouble,
-    'small-carpet':  Layers,
-    'large-carpet':  Layers,
+    regular: WashingMachine,
+    express: Timer,
+    premium: Droplets,
+    shirt: Shirt,
+    dress: Shirt,
+    blazer: Shirt,
+    bedding: BedDouble,
+    'small-carpet': Layers,
+    'large-carpet': Layers,
     'regular-shoes': Footprints,
     'premium-shoes': Footprints,
 };
 
-const DEFAULT_ICON = WashingMachine;
-
 function ServiceCard({ service, isSelected, onSelect }) {
-    const Icon = SERVICE_ICONS[service.id] ?? DEFAULT_ICON;
+    const Icon = SERVICE_ICONS[service.id] ?? WashingMachine;
 
     return (
         <button
             type="button"
             onClick={() => onSelect(service.id)}
             aria-pressed={isSelected}
-            className={`group relative flex flex-col gap-1.5 border-2 px-3 py-3 text-left transition-all duration-150 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laundry-blue active:scale-[0.98] ${
+            className={`tactile-press group relative flex min-h-24 flex-col gap-1.5 rounded-2xl border px-3.5 py-3 text-left transition-all duration-200 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky-300 ${
                 isSelected
-                    ? 'border-ink bg-laundry-blue text-ink shadow-[3px_3px_0_#233441]'
-                    : 'border-ink/30 bg-paper text-ink hover:border-ink/60 hover:bg-butter'
+                    ? 'animate-tactile-pop border-sky-300 bg-white text-ink shadow-[0_12px_28px_-10px_rgba(56,189,248,0.55),0_0_0_2px_rgba(125,211,252,0.5)]'
+                    : 'border-white/20 bg-white/10 text-white hover:border-white/40 hover:bg-white/16'
             }`}
         >
-            <Icon className="h-5 w-5 stroke-[1.8]" aria-hidden="true" />
-            <span className="text-xs font-bold leading-tight">{service.name}</span>
-            <span className={`text-xs font-semibold ${isSelected ? 'text-ink/70' : 'text-ink/55'}`}>
+            <div className="flex w-full items-center justify-between gap-2">
+                <Icon
+                    className={`h-5 w-5 ${isSelected ? 'text-[#0369a1]' : 'text-sky-200'}`}
+                    strokeWidth={1.9}
+                    aria-hidden="true"
+                />
+                {isSelected && (
+                    <span className="inline-flex h-5 w-5 items-center justify-center rounded-full bg-[#0284c7] text-white">
+                        <Check className="h-3 w-3" strokeWidth={2.8} aria-hidden="true" />
+                    </span>
+                )}
+            </div>
+            <span className="text-xs font-bold leading-snug">{service.name}</span>
+            <span
+                className={`text-xs font-semibold tabular-nums ${
+                    isSelected ? 'text-muted' : 'text-sky-100/80'
+                }`}
+            >
                 {formatPrice(service.price)} / {service.unit}
             </span>
-            {isSelected && (
-                <span className="absolute top-1.5 right-1.5 h-2 w-2 rounded-full bg-ink" aria-hidden="true" />
-            )}
         </button>
     );
 }
@@ -60,19 +85,18 @@ function QuantityStepper({ id, label, unit, value, min, step, onChange }) {
     }
 
     return (
-        <div className="grid min-w-0 grid-cols-[minmax(0,1fr)] gap-2">
-            <label htmlFor={id} className="min-w-0 wrap-break-word text-sm font-bold">
-                {label}
-                <span className="ml-1.5 text-xs font-semibold text-ink/55">({unit})</span>
+        <div className="grid min-w-0 gap-1">
+            <label htmlFor={id} className="min-w-0 text-xs font-semibold text-sky-100/90">
+                {label} <span className="text-sky-200/75">({unit})</span>
             </label>
-            <div className="flex min-w-0 items-center border-2 border-ink/30 bg-paper focus-within:border-ink/60">
+            <div className="flex min-w-0 items-center overflow-hidden rounded-xl border border-white/25 bg-white/95 text-ink shadow-xs focus-within:ring-2 focus-within:ring-sky-300">
                 <button
                     type="button"
                     onClick={decrement}
                     aria-label={`Kurangi ${label}`}
-                    className="flex h-12 w-12 shrink-0 items-center justify-center border-r border-ink/20 text-xl font-bold text-ink/60 transition hover:bg-butter hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laundry-blue active:scale-95"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center border-r border-ink/10 text-ink transition hover:bg-sky-50 hover:text-[#0369a1] focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-[#0284c7] active:scale-95"
                 >
-                    −
+                    <Minus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
                 </button>
                 <input
                     id={id}
@@ -82,15 +106,15 @@ function QuantityStepper({ id, label, unit, value, min, step, onChange }) {
                     step={step}
                     value={value}
                     onChange={(e) => onChange(e.target.value)}
-                    className="h-12 min-w-0 flex-1 bg-transparent text-center text-lg font-bold text-ink focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
+                    className="h-11 min-w-0 flex-1 bg-transparent text-center text-base font-bold text-ink tabular-nums focus:outline-none [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                 />
                 <button
                     type="button"
                     onClick={increment}
                     aria-label={`Tambah ${label}`}
-                    className="flex h-12 w-12 shrink-0 items-center justify-center border-l border-ink/20 text-xl font-bold text-ink/60 transition hover:bg-butter hover:text-ink focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laundry-blue active:scale-95"
+                    className="flex h-11 w-11 shrink-0 items-center justify-center border-l border-ink/10 text-ink transition hover:bg-sky-50 hover:text-[#0369a1] focus-visible:outline-3 focus-visible:outline-offset-[-3px] focus-visible:outline-[#0284c7] active:scale-95"
                 >
-                    +
+                    <Plus className="h-4 w-4" strokeWidth={2.4} aria-hidden="true" />
                 </button>
             </div>
         </div>
@@ -112,18 +136,25 @@ function CalculatorSection({
 }) {
     const calculatorId = useId();
     const allCalculatable = profile.services.flatMap((g) =>
-        g.services.filter((s) => s.calculatable)
+        g.services.filter((s) => s.calculatable),
     );
 
     if (allCalculatable.length === 0) {
         return (
-            <FullScreenSection id="kalkulator" className="bg-[#315c70] py-14 text-white sm:py-20">
-                <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
-                    <div className="mb-10 max-w-xl">
-                        <p className="section-kicker text-white/70">Hitung sebelum order</p>
-                        <h2 className="section-title text-white">Estimasi biaya</h2>
+            <FullScreenSection
+                id="kalkulator"
+                className="fresh-deep-mesh relative py-16 text-white sm:py-22"
+            >
+                <SoapBubbles variant="dark" />
+                <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+                    <div className="mb-8 max-w-xl">
+                        <p className="section-kicker text-sky-200">Hitung sebelum order</p>
+                        <h2 className="section-title text-white">Kalkulator estimasi biaya</h2>
                     </div>
-                    <p role="status" className="border border-white/20 bg-white/5 p-5 text-sm text-white/80">
+                    <p
+                        role="status"
+                        className="glass-dark-panel rounded-2xl p-6 text-sm text-sky-100"
+                    >
                         Belum ada layanan yang tersedia untuk dihitung. Silakan hubungi PJ Laundry untuk informasi harga.
                     </p>
                 </div>
@@ -132,32 +163,33 @@ function CalculatorSection({
     }
 
     return (
-        <FullScreenSection id="kalkulator" className="bg-[#315c70] py-14 text-white sm:py-20">
-            <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+        <FullScreenSection
+            id="kalkulator"
+            className="fresh-deep-mesh relative py-16 text-white sm:py-24"
+        >
+            <SoapBubbles variant="dark" />
 
-                {/* Heading */}
-                <div className="mb-10 max-w-xl sm:mb-12">
-                    <p className="section-kicker text-white/70">Hitung sebelum order</p>
-                    <h2 className="section-title text-white">Estimasi biaya</h2>
+            <div className="relative z-10 mx-auto max-w-7xl px-4 sm:px-6 lg:px-10">
+                <div className="mb-10 max-w-2xl">
+                    <p className="section-kicker text-sky-200">Hitung sebelum order</p>
+                    <h2 className="section-title text-white">Kalkulator estimasi biaya</h2>
                     <p className="section-description section-description--inverse mt-3">
-                        Pilih layanan, masukkan jumlah, dan lihat perkiraan biaya secara langsung. Pesan lewat WhatsApp setelah selesai.
+                        Pilih layanan yang dibutuhkan, sesuaikan jumlahnya, dan lihat perkiraan total biaya secara langsung.
                     </p>
                 </div>
 
-                <div className="grid gap-6 lg:grid-cols-[1fr_380px] lg:items-start">
-
-                    {/* Panel Kiri: Input */}
-                    <div className="grid gap-6">
-
-                        {/* Pilih Layanan */}
-                        <fieldset className="rounded-none border border-white/20 bg-white/5 p-5 sm:p-6">
-                            <legend className="mb-4 px-1 text-sm font-bold text-white/90">
-                                Tambahkan layanan
+                <div className="grid gap-6 lg:grid-cols-[1.2fr_0.8fr] lg:items-start">
+                    {/* Panel Kiri Terpadu: 1 Glass Control Deck */}
+                    <div className="glass-dark-panel divide-y divide-white/12 overflow-hidden rounded-3xl">
+                        {/* Bagian 1: Pilih Layanan */}
+                        <fieldset className="p-5 sm:p-6">
+                            <legend className="mb-1 text-sm font-bold text-white">
+                                1. Pilih layanan
                             </legend>
-                            <p className="mb-4 text-sm text-white/70">
-                                Pilih satu atau beberapa layanan. Jumlah setiap layanan diatur terpisah.
+                            <p className="mb-4 text-xs text-sky-100/80 sm:text-sm">
+                                Klik satu atau beberapa layanan di bawah ini.
                             </p>
-                            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 md:grid-cols-4">
+                            <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
                                 {allCalculatable.map((service) => (
                                     <ServiceCard
                                         key={service.id}
@@ -169,46 +201,61 @@ function CalculatorSection({
                             </div>
                         </fieldset>
 
-                        <section aria-labelledby={`${calculatorId}-items-title`} className="border border-white/20 bg-white/5 p-5 sm:p-6">
-                            <h3 id={`${calculatorId}-items-title`} className="mb-4 text-sm font-bold text-white/90">
-                                Jumlah tiap layanan
+                        {/* Bagian 2: Atur Jumlah */}
+                        <section
+                            aria-labelledby={`${calculatorId}-items-title`}
+                            className="p-5 sm:p-6"
+                        >
+                            <h3
+                                id={`${calculatorId}-items-title`}
+                                className="mb-3.5 text-sm font-bold text-white"
+                            >
+                                2. Atur jumlah tiap layanan
                             </h3>
                             {items.length === 0 ? (
-                                <p role="status" className="border border-dashed border-white/25 p-4 text-sm text-white/70">
-                                    Belum ada layanan di pesanan. Pilih layanan di atas untuk mulai menghitung.
+                                <p
+                                    role="status"
+                                    className="rounded-2xl border border-dashed border-white/20 bg-white/5 px-4 py-5 text-center text-sm text-sky-100/75"
+                                >
+                                    Belum ada layanan dipilih. Klik kartu layanan di atas untuk mulai menghitung.
                                 </p>
                             ) : (
                                 <ul className="grid gap-3">
                                     {items.map(({ service, quantity, quantityConfig }) => (
-                                        <li key={service.id} className="grid gap-4 border border-white/20 bg-white/5 p-4 sm:grid-cols-[minmax(0,1fr)_minmax(13rem,0.8fr)_auto] sm:items-center">
+                                        <li
+                                            key={service.id}
+                                            className="grid gap-3.5 rounded-2xl border border-white/15 bg-white/8 p-4 sm:grid-cols-[minmax(0,1fr)_12.5rem_auto] sm:items-center"
+                                        >
                                             <div className="min-w-0">
-                                                <h4 className="font-bold text-white">{service.name}</h4>
-                                                <p className="mt-1 text-xs text-white/65">
+                                                <h4 className="font-bold text-white">
+                                                    {service.name}
+                                                </h4>
+                                                <p className="mt-0.5 text-xs text-sky-100/80">
                                                     {formatPrice(service.price)} / {service.unit}
-                                                    {service.estimate ? ` · Selesai ${service.estimate}` : ''}
+                                                    {service.estimate
+                                                        ? ` · ${service.estimate}`
+                                                        : ''}
                                                 </p>
                                             </div>
-                                            <div className="min-w-0">
-                                                <QuantityStepper
-                                                    id={`${calculatorId}-${service.id}-qty`}
-                                                    label={quantityConfig.label}
-                                                    unit={quantityConfig.unit}
-                                                    value={quantity}
-                                                    min={quantityConfig.min}
-                                                    step={quantityConfig.step}
-                                                    onChange={(nextQuantity) => onQuantityChange(service.id, nextQuantity)}
-                                                />
-                                                <p className="mt-2 text-xs text-white/55">
-                                                    Minimal {quantityConfig.min} {quantityConfig.unit}
-                                                </p>
-                                            </div>
+                                            <QuantityStepper
+                                                id={`${calculatorId}-${service.id}-qty`}
+                                                label={quantityConfig.label}
+                                                unit={quantityConfig.unit}
+                                                value={quantity}
+                                                min={quantityConfig.min}
+                                                step={quantityConfig.step}
+                                                onChange={(nextQuantity) =>
+                                                    onQuantityChange(service.id, nextQuantity)
+                                                }
+                                            />
                                             <button
                                                 type="button"
                                                 onClick={() => onRemoveService(service.id)}
                                                 aria-label={`Hapus ${service.name} dari pesanan`}
-                                                className="min-h-11 border border-white/35 px-3 py-2 text-sm font-bold text-white hover:bg-white/10 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-laundry-blue sm:justify-self-end"
+                                                className="inline-flex min-h-11 items-center justify-center gap-1.5 rounded-xl border border-white/20 bg-white/8 px-3 py-2 text-xs font-bold text-white transition hover:border-rose-300/60 hover:bg-rose-500/25 focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-sky-300 sm:justify-self-end"
                                             >
-                                                Hapus
+                                                <Trash2 className="h-4 w-4" aria-hidden="true" />
+                                                <span className="sm:sr-only">Hapus</span>
                                             </button>
                                         </li>
                                     ))}
@@ -216,26 +263,44 @@ function CalculatorSection({
                             )}
                         </section>
 
-                        {/* Toggle Antar-Jemput */}
-                        <label className={`flex flex-col justify-between gap-4 border border-white/20 bg-white/5 p-5 transition has-focus-visible:outline-3 has-focus-visible:outline-offset-2 has-focus-visible:outline-laundry-blue ${items.length > 0 ? 'cursor-pointer hover:bg-white/10' : 'cursor-not-allowed opacity-65'}`}>
-                            <div className="flex items-start justify-between gap-3">
-                                <div>
-                                    <p className="text-sm font-bold text-white">
-                                        {profile.pickup_service.name}
-                                    </p>
-                                    <p className="mt-1 text-xs text-white/85">
-                                        Zona 3–5 km: Rp5.000 per perjalanan, estimasi {formatPrice(profile.pickup_service.price * 2)} pulang-pergi.
-                                    </p>
+                        {/* Bagian 3: Opsi Antar-Jemput */}
+                        <label
+                            className={`flex flex-col gap-2.5 p-5 transition has-focus-visible:outline-3 has-focus-visible:outline-offset-[-3px] has-focus-visible:outline-sky-300 sm:p-6 ${
+                                items.length > 0
+                                    ? 'cursor-pointer hover:bg-white/6'
+                                    : 'cursor-not-allowed opacity-65'
+                            }`}
+                        >
+                            <div className="flex items-start justify-between gap-4">
+                                <div className="flex items-start gap-3">
+                                    <span
+                                        className="grid h-10 w-10 shrink-0 place-items-center rounded-xl bg-sky-400/20 text-sky-200"
+                                        aria-hidden="true"
+                                    >
+                                        <Truck className="h-5 w-5" />
+                                    </span>
+                                    <div>
+                                        <p className="text-sm font-bold text-white">
+                                            3. {profile.pickup_service.name}
+                                        </p>
+                                        <p className="mt-0.5 text-xs text-sky-100/85">
+                                            Zona 3-5 km: Rp5.000 per perjalanan, estimasi{' '}
+                                            {formatPrice(profile.pickup_service.price * 2)} pulang-pergi.
+                                        </p>
+                                    </div>
                                 </div>
+
                                 <div
                                     aria-hidden="true"
-                                    className={`relative mt-0.5 h-6 w-11 shrink-0 rounded-full border-2 transition-colors duration-200 ${
-                                        pickupSelected ? 'border-laundry-blue bg-laundry-blue' : 'border-white/30 bg-white/10'
+                                    className={`relative mt-1 h-7 w-12 shrink-0 rounded-full border transition-colors duration-200 ${
+                                        pickupSelected
+                                            ? 'border-sky-300 bg-sky-400'
+                                            : 'border-white/30 bg-white/15'
                                     }`}
                                 >
                                     <span
-                                        className={`absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-transform duration-200 ${
-                                            pickupSelected ? 'translate-x-5' : 'translate-x-0.5'
+                                        className={`absolute top-0.5 h-5.5 w-5.5 rounded-full bg-white shadow transition-transform duration-200 ${
+                                            pickupSelected ? 'translate-x-5.5' : 'translate-x-0.5'
                                         }`}
                                     />
                                 </div>
@@ -247,97 +312,121 @@ function CalculatorSection({
                                 disabled={items.length === 0}
                                 onChange={(e) => onPickupChange(e.target.checked)}
                             />
-                            <p className="text-xs text-white/85">
+                            <p className="text-xs leading-relaxed text-sky-100/75">
                                 {profile.pickup_service.details}
                             </p>
                         </label>
                     </div>
 
-                    {/* Panel Kanan: Ringkasan */}
+                    {/* Panel Kanan: Kartu Struk Estimasi */}
                     <div
-                        className="sticky top-18 border border-white/20 bg-paper text-ink shadow-[4px_4px_0_rgba(35,52,65,0.2)]"
+                        className="glass-panel sticky top-24 overflow-hidden rounded-3xl text-ink"
                         aria-live="polite"
                         aria-label="Ringkasan estimasi biaya"
                     >
-                        {/* Header ringkasan */}
-                        <div className="border-b border-ink/15 bg-butter px-5 py-4">
-                            <p className="text-xs font-bold uppercase tracking-wider text-ink/55">
+                        <div className="border-b border-ink/10 bg-sky-50/85 px-6 py-5">
+                            <p className="text-xs font-bold tracking-wider uppercase text-[#0369a1]">
                                 Ringkasan estimasi
                             </p>
-                            <h3 className="mt-1 font-display text-lg font-semibold leading-tight">
-                                {items.length > 0 ? `${items.length} layanan` : 'Belum ada layanan'}
+                            <h3 className="mt-1 font-display text-xl font-semibold text-ink">
+                                {items.length > 0
+                                    ? `${items.length} layanan dipilih`
+                                    : 'Belum ada layanan'}
                             </h3>
                         </div>
 
-                        {/* Rincian */}
-                        <div className="px-5 py-4">
+                        <div className="px-6 py-5">
                             {estimate.items.length > 0 && (
                                 <ul className="mb-4 grid gap-3 text-sm">
                                     {estimate.items.map((item) => (
-                                        <li key={item.service.id} className="flex items-start justify-between gap-3">
+                                        <li
+                                            key={item.service.id}
+                                            className="flex items-start justify-between gap-3"
+                                        >
                                             <div>
-                                                <p className="font-semibold">{item.service.name}</p>
-                                                <p className="mt-0.5 text-xs text-ink/60">
-                                                    {item.quantity} {item.quantityConfig.unit} × {formatPrice(item.service.price)} / {item.service.unit}
+                                                <p className="font-semibold text-ink">
+                                                    {item.service.name}
+                                                </p>
+                                                <p className="mt-0.5 text-xs text-muted">
+                                                    {item.quantity} {item.quantityConfig.unit} ×{' '}
+                                                    {formatPrice(item.service.price)} /{' '}
+                                                    {item.service.unit}
                                                 </p>
                                             </div>
-                                            <strong className="shrink-0">{formatPrice(item.serviceTotal)}</strong>
+                                            <strong className="shrink-0 tabular-nums text-ink">
+                                                {formatPrice(item.serviceTotal)}
+                                            </strong>
                                         </li>
                                     ))}
                                 </ul>
                             )}
 
-                            <div className="grid gap-2.5 border-t border-ink/15 pt-4">
-                                <div className="flex items-center justify-between gap-3 text-sm">
-                                    <span className="text-ink/70">Biaya layanan</span>
-                                    <strong>{formatPrice(estimate.serviceTotal)}</strong>
+                            <div className="grid gap-2 border-t border-ink/10 pt-4 text-sm">
+                                <div className="flex items-center justify-between gap-3">
+                                    <span className="text-muted">Biaya layanan</span>
+                                    <strong className="tabular-nums text-ink">
+                                        {formatPrice(estimate.serviceTotal)}
+                                    </strong>
                                 </div>
 
                                 {pickupSelected && (
-                                    <div className="flex items-center justify-between gap-3 text-sm">
-                                        <span className="text-ink/70">Antar-Jemput, 2 perjalanan</span>
-                                        <strong>+{formatPrice(estimate.pickupTotal)}</strong>
+                                    <div className="flex items-center justify-between gap-3">
+                                        <span className="text-muted">
+                                            Antar-Jemput, 2 perjalanan
+                                        </span>
+                                        <strong className="tabular-nums text-ink">
+                                            +{formatPrice(estimate.pickupTotal)}
+                                        </strong>
                                     </div>
                                 )}
                             </div>
 
-                            {/* Total */}
-                            <div className="mt-4 border-t-2 border-ink/20 pt-4">
+                            <div className="mt-5 rounded-2xl border border-sky-200/80 bg-sky-50/85 p-4">
                                 <div className="flex items-end justify-between gap-3">
-                                    <span className="text-sm font-bold text-ink/70">Total estimasi</span>
-                                    <strong
-                                        className="font-display text-3xl font-semibold tabular-nums text-ink transition-all duration-200"
-                                    >
-                                        {formatPrice(estimate.total)}
+                                    <span className="text-sm font-bold text-muted">
+                                        Total estimasi
+                                    </span>
+                                    <strong className="font-display text-3xl font-semibold text-[#0369a1]">
+                                        <RollingPrice value={estimate.total} />
                                     </strong>
                                 </div>
                                 {pickupSelected && (
-                                    <p className="mt-1.5 text-xs text-ink/75">
-                                        Ongkir adalah estimasi zona 3–5 km. Konfirmasi alamat dan jadwal rute via WhatsApp. Gratis 0–3 km untuk minimum 5 kg hanya pada rute gabungan terjadwal.
+                                    <p className="mt-2 text-xs leading-relaxed text-muted">
+                                        Ongkir estimasi zona 3-5 km. Konfirmasi alamat dan jadwal rute via WhatsApp. Gratis 0-3 km (min. 5 kg) untuk rute gabungan terjadwal.
                                     </p>
                                 )}
                             </div>
 
-                            {/* CTA */}
                             {canOrder ? (
-                                <a
-                                    className="mt-5 flex min-h-12 w-full items-center justify-center gap-2 border-2 border-ink bg-laundry-blue px-4 py-3 text-center text-sm font-bold text-ink no-underline shadow-[3px_3px_0_#233441] transition hover:bg-sky active:translate-x-0.5 active:translate-y-0.5 focus-visible:outline-3 focus-visible:outline-offset-4 focus-visible:outline-laundry-blue"
-                                    href={orderUrl.toString()}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                >
-                                    Pesan via WhatsApp
-                                </a>
+                                <div className="mt-5 flex flex-col gap-2.5">
+                                    <a
+                                        className="btn-fresh-primary tactile-press flex min-h-12 w-full items-center justify-center gap-2 rounded-xl px-4 py-3 text-center text-sm font-bold no-underline focus-visible:outline-3 focus-visible:outline-offset-3 focus-visible:outline-[#0284c7]"
+                                        href={orderUrl.toString()}
+                                        target="_blank"
+                                        rel="noopener noreferrer"
+                                    >
+                                        <MessageCircle className="h-4 w-4" aria-hidden="true" />
+                                        <span>Kirim Estimasi ke WhatsApp</span>
+                                    </a>
+                                    <a
+                                        className="btn-fresh-secondary tactile-press flex min-h-11 w-full items-center justify-center rounded-xl px-4 py-2 text-center text-xs font-bold no-underline focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-[#0284c7]"
+                                        href="/pesan"
+                                    >
+                                        Atau Pesan Langsung Online
+                                    </a>
+                                </div>
                             ) : (
-                                <p role="status" className="mt-5 text-center text-xs text-ink/65">
+                                <p
+                                    role="status"
+                                    className="mt-5 rounded-xl bg-ink/5 px-3.5 py-3 text-center text-xs font-medium text-muted"
+                                >
                                     {items.length === 0
-                                        ? 'Tambahkan layanan untuk membuat pesanan.'
+                                        ? 'Pilih layanan di sebelah kiri untuk melihat rincian estimasi.'
                                         : 'Periksa jumlah setiap layanan agar memenuhi batas minimal.'}
                                 </p>
                             )}
                         </div>
                     </div>
-
                 </div>
             </div>
         </FullScreenSection>

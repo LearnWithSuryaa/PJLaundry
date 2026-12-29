@@ -135,7 +135,7 @@ function LaundryPage({ profile }) {
     }, []);
 
     return (
-        <div className="min-h-screen bg-butter text-ink selection:bg-laundry-blue/50">
+        <div className="fresh-mesh-bg min-h-screen text-ink selection:bg-sky-200/70">
             <SiteHeader profile={profile} />
             <main id="konten">
                 <HeroSection profile={profile} />
@@ -173,7 +173,7 @@ function LaundryPage({ profile }) {
                 />
                 <CareRulesSection careFlags={profile.care_flags} customerGuidelines={profile.customer_guidelines} />
                 <ProcessSection steps={profile.process} />
-                <FaqSection questions={profile.faq} />
+                <FaqSection questions={profile.faq} whatsappUrl={profile.whatsapp_url} />
                 <div id="outlet-mount-point" />
             </main>
             <ContactFooter profile={profile} />
