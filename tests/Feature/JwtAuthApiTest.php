@@ -23,8 +23,10 @@ class JwtAuthApiTest extends TestCase
             $table->string('name');
             $table->string('email')->unique();
             $table->string('phone')->nullable();
+            $table->text('address')->nullable();
             $table->string('password');
             $table->string('role')->default('customer');
+            $table->boolean('is_active')->default(true);
             $table->timestamps();
         });
 
@@ -90,6 +92,24 @@ class JwtAuthApiTest extends TestCase
             ]);
 
         $this->assertNotEmpty($response->json('token'));
+    }
+
+    public function test_login_akun_nonaktif_ditolak_dengan_pesan_validasi(): void
+    {
+        User::create([
+            'name' => 'Nonaktif',
+            'email' => 'nonaktif@example.com',
+            'password' => 'password123',
+            'role' => 'customer',
+            'is_active' => false,
+        ]);
+
+        $this->postJson('/api/v1/auth/login', [
+            'email' => 'nonaktif@example.com',
+            'password' => 'password123',
+        ])
+            ->assertStatus(422)
+            ->assertJsonValidationErrors(['email']);
     }
 
     public function test_login_dengan_kredensial_salah_ditolak(): void

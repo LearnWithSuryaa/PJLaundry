@@ -38,8 +38,8 @@ class AuthController extends Controller
         }
 
         $user = JWTAuth::user();
-        if (! $user->is_active) {
-            JWTAuth::invalidate($token);
+        if ($user->is_active === false) {
+            JWTAuth::setToken($token)->invalidate();
             throw ValidationException::withMessages(['email' => ['Akun ini sedang dinonaktifkan. Hubungi pengelola PJ Laundry.']]);
         }
 
