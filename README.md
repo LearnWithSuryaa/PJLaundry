@@ -156,7 +156,7 @@ Jalankan `php artisan migrate:fresh --seed` untuk mengisi otomatis 12 layanan, 8
 
 ## 🎬 Video Marketing & Pameran
 
-- 📸 **Instagram (Publik):** *(Tambahkan link Reels/Post setelah upload & mention/tag [`gitkarya.rajatransform.com`](https://gitkarya.rajatransform.com))*
+- 📸 **Instagram (Publik):** [https://www.instagram.com/reel/Dhm0b7VBl7L/](https://www.instagram.com/reel/Dhm0b7VBl7L/?evlk=YWwzeWcxeDh4dzB6) *(mention/tag [`gitkarya.rajatransform.com`](https://gitkarya.rajatransform.com))*
 
 ---
 
