@@ -29,7 +29,7 @@ return [
     |
     */
 
-    'secret' => env('JWT_SECRET'),
+    'secret' => env('JWT_SECRET') ?: hash('sha256', (string) env('APP_KEY', 'pj-laundry-demo-secret')),
 
     /*
     |--------------------------------------------------------------------------

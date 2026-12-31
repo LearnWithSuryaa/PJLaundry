@@ -2,6 +2,8 @@
 
 namespace Database\Seeders;
 
+use App\Models\Order;
+use App\Models\Payment;
 use App\Models\Service;
 use App\Models\User;
 use Illuminate\Database\Console\Seeds\WithoutModelEvents;
@@ -17,13 +19,73 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        $admin = User::query()->updateOrCreate([
+            'email' => 'admin@pjlaundry.id',
+        ], [
+            'name' => 'Admin PJ Laundry',
+            'phone' => '08113001001',
+            'address' => 'Jl. Diponegoro No. 18, Bojonegoro Kota',
+            'password' => Hash::make('Admin1234!'),
+            'role' => 'admin',
+            'outlet' => 'Bojonegoro Kota',
+            'is_active' => true,
+        ]);
+
+        $cashier = User::query()->updateOrCreate([
+            'email' => 'kasir@pjlaundry.id',
+        ], [
+            'name' => 'Kasir Bojonegoro Kota',
+            'phone' => '08113002002',
+            'address' => 'Jl. Diponegoro No. 18, Bojonegoro Kota',
+            'password' => Hash::make('Kasir1234!'),
+            'role' => 'cashier',
+            'outlet' => 'Bojonegoro Kota',
+            'is_active' => true,
+        ]);
 
         User::query()->updateOrCreate([
-            'email' => 'test@example.com',
+            'email' => 'balen@pjlaundry.id',
         ], [
-            'name' => 'Test User',
-            'password' => Hash::make('password'),
+            'name' => 'Staf Cabang Balen',
+            'phone' => '08113003003',
+            'address' => 'Jl. Raya Balen No. 45, Kec. Balen',
+            'password' => Hash::make('Kasir1234!'),
+            'role' => 'cashier',
+            'outlet' => 'Cabang Balen',
+            'is_active' => true,
+        ]);
+
+        $demoUser = User::query()->updateOrCreate([
+            'email' => 'user@pjlaundry.id',
+        ], [
+            'name' => 'Budi Santoso',
+            'phone' => '081234567890',
+            'address' => 'Jl. Diponegoro No. 18, Bojonegoro Kota',
+            'password' => Hash::make('User1234!'),
+            'role' => 'customer',
+            'is_active' => true,
+        ]);
+
+        $siti = User::query()->updateOrCreate([
+            'email' => 'siti@pjlaundry.id',
+        ], [
+            'name' => 'Siti Rahmawati',
+            'phone' => '085612340011',
+            'address' => 'Jl. Panglima Sudirman No. 42, Bojonegoro',
+            'password' => Hash::make('User1234!'),
+            'role' => 'customer',
+            'is_active' => true,
+        ]);
+
+        $andi = User::query()->updateOrCreate([
+            'email' => 'andi@pjlaundry.id',
+        ], [
+            'name' => 'Andi Pratama',
+            'phone' => '082144556677',
+            'address' => 'Perum Balen Permai Blok B-4, Balen',
+            'password' => Hash::make('User1234!'),
+            'role' => 'customer',
+            'is_active' => true,
         ]);
 
         $services = [
@@ -61,5 +123,197 @@ class DatabaseSeeder extends Seeder
             'name', 'category', 'description', 'features', 'price', 'unit',
             'quantity_type', 'estimate', 'calculatable', 'is_active', 'updated_at',
         ]);
+
+        $demoOrders = [
+            [
+                'order_number' => 'PJL-DEMO-0001',
+                'user_id' => $demoUser->id,
+                'outlet' => 'Bojonegoro Kota',
+                'requested_items' => [['service_key' => 'regular', 'quantity' => 4], ['service_key' => 'shirt', 'quantity' => 2]],
+                'pickup_requested' => true,
+                'pickup_address' => 'Jl. Diponegoro No. 18, Bojonegoro Kota',
+                'delivery_method' => 'courier',
+                'delivery_address' => 'Jl. Diponegoro No. 18, Bojonegoro Kota',
+                'delivery_fee' => 5000,
+                'delivery_status' => 'delivered',
+                'pickup_status' => 'collected',
+                'status' => 'completed',
+                'payment_preference' => 'qris',
+                'order_source' => 'online',
+                'notes' => 'Pewangi lavender, pisahkan baju putih.',
+                'payment' => ['method' => 'qris', 'recorder_id' => $cashier->id],
+            ],
+            [
+                'order_number' => 'PJL-DEMO-0002',
+                'user_id' => $demoUser->id,
+                'outlet' => 'Bojonegoro Kota',
+                'requested_items' => [['service_key' => 'express', 'quantity' => 3]],
+                'pickup_requested' => true,
+                'pickup_address' => 'Jl. Diponegoro No. 18, Bojonegoro Kota',
+                'delivery_method' => 'courier',
+                'delivery_address' => 'Jl. Diponegoro No. 18, Bojonegoro Kota',
+                'delivery_fee' => 5000,
+                'delivery_status' => 'scheduled',
+                'pickup_status' => 'collected',
+                'status' => 'processing',
+                'payment_preference' => 'transfer',
+                'order_source' => 'online',
+                'notes' => 'Butuh sore ini jam 17.00 WIB.',
+                'payment' => null,
+            ],
+            [
+                'order_number' => 'PJL-DEMO-0003',
+                'user_id' => $demoUser->id,
+                'outlet' => 'Cabang Balen',
+                'requested_items' => [['service_key' => 'regular-shoes', 'quantity' => 2]],
+                'pickup_requested' => false,
+                'pickup_address' => null,
+                'delivery_method' => 'pickup',
+                'delivery_address' => null,
+                'delivery_fee' => 0,
+                'delivery_status' => 'not_required',
+                'pickup_status' => 'not_required',
+                'status' => 'pending',
+                'payment_preference' => 'cash',
+                'order_source' => 'online',
+                'notes' => 'Sepatu olahraga putih.',
+                'payment' => null,
+            ],
+            [
+                'order_number' => 'PJL-DEMO-0004',
+                'user_id' => $siti->id,
+                'outlet' => 'Bojonegoro Kota',
+                'requested_items' => [['service_key' => 'premium', 'quantity' => 5], ['service_key' => 'dress', 'quantity' => 1]],
+                'pickup_requested' => true,
+                'pickup_address' => 'Jl. Panglima Sudirman No. 42, Bojonegoro',
+                'delivery_method' => 'courier',
+                'delivery_address' => 'Jl. Panglima Sudirman No. 42, Bojonegoro',
+                'delivery_fee' => 5000,
+                'delivery_status' => 'pending',
+                'pickup_status' => 'collected',
+                'status' => 'ready',
+                'payment_preference' => 'qris',
+                'order_source' => 'online',
+                'notes' => 'Gunakan hanger untuk gaun.',
+                'payment' => ['method' => 'qris', 'recorder_id' => $admin->id],
+            ],
+            [
+                'order_number' => 'PJL-DEMO-0005',
+                'user_id' => $andi->id,
+                'outlet' => 'Cabang Balen',
+                'requested_items' => [['service_key' => 'small-carpet', 'quantity' => 2], ['service_key' => 'bedding', 'quantity' => 2]],
+                'pickup_requested' => false,
+                'pickup_address' => null,
+                'delivery_method' => 'pickup',
+                'delivery_address' => null,
+                'delivery_fee' => 0,
+                'delivery_status' => 'not_required',
+                'pickup_status' => 'not_required',
+                'status' => 'confirmed',
+                'payment_preference' => 'transfer',
+                'order_source' => 'online',
+                'notes' => null,
+                'payment' => null,
+            ],
+            [
+                'order_number' => 'PJL-DEMO-0006',
+                'user_id' => null,
+                'outlet' => 'Bojonegoro Kota',
+                'requested_items' => [['service_key' => 'regular', 'quantity' => 3.5]],
+                'pickup_requested' => false,
+                'pickup_address' => null,
+                'delivery_method' => 'pickup',
+                'delivery_address' => null,
+                'delivery_fee' => 0,
+                'delivery_status' => 'not_required',
+                'pickup_status' => 'not_required',
+                'status' => 'completed',
+                'payment_preference' => 'cash',
+                'order_source' => 'walk_in',
+                'walk_in_name' => 'Pak Hendro (Walk-in)',
+                'walk_in_phone' => '081355667788',
+                'notes' => 'Datang langsung ke kasir.',
+                'payment' => ['method' => 'cash', 'recorder_id' => $cashier->id],
+            ],
+            [
+                'order_number' => 'PJL-DEMO-0007',
+                'user_id' => null,
+                'outlet' => 'Bojonegoro Kota',
+                'requested_items' => [['service_key' => 'blazer', 'quantity' => 1], ['service_key' => 'shirt', 'quantity' => 3]],
+                'pickup_requested' => false,
+                'pickup_address' => null,
+                'delivery_method' => 'pickup',
+                'delivery_address' => null,
+                'delivery_fee' => 0,
+                'delivery_status' => 'not_required',
+                'pickup_status' => 'not_required',
+                'status' => 'ready',
+                'payment_preference' => 'qris',
+                'order_source' => 'walk_in',
+                'walk_in_name' => 'Ibu Dewi (Walk-in)',
+                'walk_in_phone' => '085788990011',
+                'notes' => 'Setrika uap rapi.',
+                'payment' => ['method' => 'qris', 'recorder_id' => $cashier->id],
+            ],
+            [
+                'order_number' => 'PJL-DEMO-0008',
+                'user_id' => $siti->id,
+                'outlet' => 'Cabang Kapas',
+                'requested_items' => [['service_key' => 'premium-shoes', 'quantity' => 1]],
+                'pickup_requested' => false,
+                'pickup_address' => null,
+                'delivery_method' => 'pickup',
+                'delivery_address' => null,
+                'delivery_fee' => 0,
+                'delivery_status' => 'not_required',
+                'pickup_status' => 'not_required',
+                'status' => 'completed',
+                'payment_preference' => 'transfer',
+                'order_source' => 'online',
+                'notes' => 'Sepatu kulit cokelat.',
+                'payment' => ['method' => 'transfer', 'recorder_id' => $admin->id],
+            ],
+        ];
+
+        foreach ($demoOrders as $row) {
+            $priced = Order::priceItems($row['requested_items']);
+            $totalPrice = $priced['subtotal'] + $row['delivery_fee'];
+
+            $order = Order::query()->updateOrCreate([
+                'order_number' => $row['order_number'],
+            ], [
+                'user_id' => $row['user_id'],
+                'outlet' => $row['outlet'],
+                'items' => $priced['items'],
+                'pickup_requested' => $row['pickup_requested'],
+                'pickup_address' => $row['pickup_address'],
+                'delivery_method' => $row['delivery_method'],
+                'delivery_address' => $row['delivery_address'],
+                'delivery_fee' => $row['delivery_fee'],
+                'delivery_status' => $row['delivery_status'],
+                'pickup_status' => $row['pickup_status'],
+                'total_price' => $totalPrice,
+                'total_confirmed_at' => in_array($row['status'], ['confirmed', 'processing', 'ready', 'completed'], true) ? now() : null,
+                'status' => $row['status'],
+                'payment_preference' => $row['payment_preference'],
+                'order_source' => $row['order_source'],
+                'walk_in_name' => $row['walk_in_name'] ?? null,
+                'walk_in_phone' => $row['walk_in_phone'] ?? null,
+                'notes' => $row['notes'],
+            ]);
+
+            if ($row['payment'] !== null) {
+                Payment::query()->updateOrCreate([
+                    'order_id' => $order->id,
+                ], [
+                    'recorded_by' => $row['payment']['recorder_id'],
+                    'method' => $row['payment']['method'],
+                    'amount' => $totalPrice,
+                    'amount_received' => $totalPrice,
+                    'change_amount' => 0,
+                    'paid_at' => now(),
+                ]);
+            }
+        }
     }
 }

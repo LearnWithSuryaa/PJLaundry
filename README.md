@@ -90,6 +90,18 @@ Platform web pemesanan laundry online dan manajemen operasional outlet terintegr
 
 ---
 
+## 🔑 Akun Demo (Wajib Aktif)
+
+Jalankan `php artisan migrate:fresh --seed` untuk mengisi otomatis 12 layanan, 8+ data pesanan & pembayaran demo, serta akun berikut:
+
+| Role | Halaman Login | Email | Password |
+| --- | --- | --- | --- |
+| 👑 **Admin** | `/admin/login` | `admin@pjlaundry.id` | `Admin1234!` |
+| 🧾 **Kasir** | `/admin/login` | `kasir@pjlaundry.id` | `Kasir1234!` |
+| 🧑‍💼 **Pelanggan** | `/login` | `user@pjlaundry.id` | `User1234!` |
+
+---
+
 ## 🗺️ Struktur Halaman & API Utama
 
 - 🌐 **Public & Customer Routes (`routes/web.php`):**
@@ -111,8 +123,8 @@ Platform web pemesanan laundry online dan manajemen operasional outlet terintegr
 
 1. **Clone repository & masuk ke folder proyek:**
    ```bash
-   git clone https://github.com/LearnWithSuryaa/PJLaundry-Web.git
-   cd PJLaundry-Web
+   git clone https://github.com/LearnWithSuryaa/PJLaundry.git
+   cd PJLaundry
    ```
 
 2. **Install dependensi PHP & JavaScript:**
@@ -125,12 +137,12 @@ Platform web pemesanan laundry online dan manajemen operasional outlet terintegr
    ```bash
    cp .env.example .env
    php artisan key:generate
-   php artisan jwt:secret
    ```
+   *(Opsional: jalankan `php artisan jwt:secret` jika ingin secret JWT terpisah dari `APP_KEY`.)*
 
-4. **Jalankan migrasi database:**
+4. **Jalankan migrasi & seed data awal (SQLite):**
    ```bash
-   php artisan migrate
+   php artisan migrate:fresh --seed
    ```
 
 5. **Build aset frontend & jalankan server:**
@@ -139,6 +151,12 @@ Platform web pemesanan laundry online dan manajemen operasional outlet terintegr
    php artisan serve
    ```
    Untuk mode pengembangan *hot-reload*, jalankan `npm run dev` secara paralel dengan `php artisan serve`.
+
+---
+
+## 🎬 Video Marketing & Pameran
+
+- 📸 **Instagram (Publik):** *(Tambahkan link Reels/Post setelah upload & mention/tag [`gitkarya.rajatransform.com`](https://gitkarya.rajatransform.com))*
 
 ---
 
